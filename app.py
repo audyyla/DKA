@@ -3,199 +3,359 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 
-# Page Configuration
+# ─── Page Configuration ───────────────────────────────────────────────────────
 st.set_page_config(
     page_title="Hotel Booking Cancellation Predictor",
-    page_icon="🏨",
+    page_icon=None,
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
-# Custom Premium CSS Styling
-dark_mode = st.session_state.get('dark_mode', False)
-if 'dark_mode' not in st.session_state:
-    st.session_state.dark_mode = False
-if st.button('Toggle Dark/Light Mode'):
-    st.session_state.dark_mode = not st.session_state.dark_mode
-
-if st.session_state.dark_mode:
-    primary_bg = "#1e1e1e"
-    card_bg = "#2b2b2b"
-    text_color = "#ffffff"
-    gradient = "linear-gradient(135deg, #4A90E2, #9013FE)"
-else:
-    primary_bg = "#F5F7FA"
-    card_bg = "white"
-    text_color = "#000000"
-    gradient = "linear-gradient(135deg, #007AFF, #4DA3FF)"
-
-custom_css = f"""
+# ─── Global CSS (Premium Glassmorphism & Gradient Dark Mode) ──────────────────
+st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-html, body, [class*='css']{{
-    font-family:'Inter',sans-serif;
-    background:{primary_bg};
-    color:{text_color};
-}}
-.main{{
-    background:{primary_bg};
-}}
-/* Header */
-.apple-header{{
-    background:{gradient};
-    padding:35px;
-    border-radius:24px;
-    text-align:center;
-    color:white;
-    margin-bottom:25px;
-    box-shadow:0 10px 25px rgba(0,122,255,.2);
-}}
-/* Section */
-.section-title{{
-    font-size:1.35rem;
-    font-weight:700;
-    color:{text_color};
-    margin-bottom:15px;
-}}
-/* Cards */
-.apple-card{{
-    background:{card_bg};
-    border-radius:24px;
-    padding:24px;
-    box-shadow:0 4px 20px rgba(0,0,0,.05);
-    border:none;
-}}
-/* Metric */
-.metric-value{{
-    font-size:3rem;
-    font-weight:700;
-    color:{text_color};
-    text-align:center;
-}}
-.metric-label{{
-    font-size:1rem;
-    color:{text_color};
-    text-align:center;
-}}
-/* Status */
-.status-good{{
-    background:#E8FFF0;
-    color:#16A34A;
-    padding:10px 18px;
-    border-radius:999px;
-    text-align:center;
-    font-weight:600;
-}}
-.status-danger{{
-    background:#FFF1F2;
-    color:#DC2626;
-    padding:10px 18px;
-    border-radius:999px;
-    text-align:center;
-    font-weight:600;
-}}
-/* Tabs */
-.stTabs [data-baseweb="tab"]{{
-    border-radius:12px;
-    background:#F2F2F7;
-    margin-right:5px;
-}}
-.stTabs [aria-selected="true"]{{
-    background:#007AFF;
-    color:white;
-}}
-/* Hide Streamlit default UI */
-#MainMenu {{visibility: hidden;}}
-footer {{visibility: hidden;}}
-</style>
-"""
-st.markdown(custom_css, unsafe_allow_html=True)
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
-# ----------------- FUZZY LOGIC IMPLEMENTATION (FROM SCRATCH) -----------------
+/* ── Base Dark Theme ── */
+html, body, [class*='css'] {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: radial-gradient(circle at top left, #0f172a, #020617);
+    color: #f1f5f9;
+}
+.main {
+    background: radial-gradient(circle at top left, #0f172a, #020617);
+}
+section.main > div {
+    padding-top: 0rem !important; /* Menaikkan judul/layout ke atas */
+}
+
+/* ── Hide Streamlit chrome ── */
+#MainMenu { visibility: hidden; }
+footer    { visibility: hidden; }
+header    { visibility: hidden; }
+.stDeployButton { display: none; }
+
+/* ── Streamlit Widget Text Customization ── */
+.stSlider p, .stSlider span, .stSlider label, div[data-testid="stMarkdownContainer"] p {
+    color: #cbd5e1 !important;
+}
+
+/* ── Hero Header ── */
+.hero-header {
+    background: linear-gradient(135deg, rgba(30, 64, 175, 0.8) 0%, rgba(88, 28, 135, 0.8) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 24px 32px;
+    border-radius: 24px;
+    text-align: center;
+    color: #ffffff;
+    margin-top: 0px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    position: relative;
+    overflow: hidden;
+}
+.hero-header::before {
+    content: '';
+    position: absolute;
+    top: -50px; right: -50px;
+    width: 180px; height: 180px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 50%;
+}
+.hero-header h1 {
+    font-size: 2.3rem;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.5px;
+    background: linear-gradient(to right, #ffffff, #cbd5e1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.hero-header p {
+    font-size: 0.85rem;
+    opacity: 0.8;
+    margin: 0;
+    font-weight: 400;
+}
+
+/* ── Section Label ── */
+.section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 8px;
+    background: linear-gradient(to right, #94a3b8, #64748b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* ── Glassmorphism Input Panel ── */
+.input-panel {
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 20px;
+    padding: 24px 28px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    margin-bottom: 22px;
+}
+
+/* ── Glassmorphism Result Card ── */
+.result-card {
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 22px 24px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 10px;
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+.result-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+.result-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 4px;
+}
+.result-value {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1;
+    margin-bottom: 8px;
+    background: linear-gradient(to right, #ffffff, #e2e8f0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+}
+.badge-safe   { background: rgba(6, 78, 59, 0.6); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.2); }
+.badge-danger { background: rgba(127, 29, 29, 0.6); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.2); }
+
+/* ── Progress bar ── */
+.prog-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+.prog-track {
+    flex-grow: 1;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 999px;
+    height: 6px;
+    overflow: hidden;
+}
+.prog-fill-blue   { background: linear-gradient(90deg, #3b82f6, #60a5fa); height: 100%; border-radius: 999px; }
+.prog-fill-purple { background: linear-gradient(90deg, #8b5cf6, #a78bfa); height: 100%; border-radius: 999px; }
+.prog-label { font-size: 0.7rem; color: #64748b; font-weight: 500; }
+
+/* ── Tabs ── */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 4px;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.stTabs [data-baseweb="tab"] {
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #94a3b8;
+    background: transparent;
+}
+.stTabs [aria-selected="true"] {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #60a5fa !important;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+div[data-testid="stTabContent"] { padding-top: 18px; }
+
+/* ── Micro cards (fuzzy degrees) ── */
+.mu-card {
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(8px);
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 12px;
+    text-align: center;
+}
+.mu-title {
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 7px;
+    padding: 4px 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #60a5fa;
+    margin-bottom: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.02);
+}
+.mu-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.71rem;
+    padding: 2px 4px;
+    border-radius: 4px;
+    margin-bottom: 3px;
+    color: #94a3b8;
+}
+.mu-active { background: rgba(59, 130, 246, 0.15); color: #f8fafc; }
+.mu-val { font-weight: 700; color: #60a5fa; }
+
+/* ── Rules table ── */
+.rules-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.rules-table thead tr {
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.rules-table th {
+    padding: 8px 12px;
+    font-weight: 600;
+    color: #94a3b8;
+    font-size: 0.73rem;
+    text-align: left;
+}
+.rules-table td { padding: 7px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); color: #cbd5e1; }
+
+/* ── Divider ── */
+.styled-hr {
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    margin: 20px 0;
+}
+
+/* ── Footer ── */
+.footer {
+    text-align: center;
+    margin-top: 32px;
+    padding: 14px;
+    font-size: 0.75rem;
+    color: #4b5563;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ─── Fuzzy Logic Implementation ───────────────────────────────────────────────
 
 def fuzzy_lead_time(x):
-    if x <= 0: low = 1.0
-    elif 0 < x < 30: low = (30.0 - x) / 30.0
-    else: low = 0.0
-        
+    low = max(0.0, (30.0 - x) / 30.0) if x > 0 else 1.0
+    if x <= 0:   low = 1.0
+    elif x < 30: low = (30.0 - x) / 30.0
+    else:        low = 0.0
+
     if x <= 15 or x >= 120: med = 0.0
-    elif 15 < x < 60: med = (x - 15.0) / 45.0
-    else: med = (120.0 - x) / 60.0
-        
-    if x <= 90: high = 0.0
-    elif 90 < x < 180: high = (x - 90.0) / 90.0
-    else: high = 1.0
-        
+    elif x < 60:             med = (x - 15.0) / 45.0
+    else:                    med = (120.0 - x) / 60.0
+
+    if x <= 90:   high = 0.0
+    elif x < 180: high = (x - 90.0) / 90.0
+    else:         high = 1.0
+
     return {'Rendah': low, 'Sedang': med, 'Tinggi': high}
+
 
 def fuzzy_adr(x):
-    if x <= 0: low = 1.0
-    elif 0 < x < 75: low = (75.0 - x) / 75.0
-    else: low = 0.0
-        
+    if x <= 0:  low = 1.0
+    elif x < 75: low = (75.0 - x) / 75.0
+    else:        low = 0.0
+
     if x <= 50 or x >= 200: med = 0.0
-    elif 50 < x < 120: med = (x - 50.0) / 70.0
-    else: med = (200.0 - x) / 80.0
-        
-    if x <= 150: high = 0.0
-    elif 150 < x < 250: high = (x - 150.0) / 100.0
-    else: high = 1.0
-        
+    elif x < 120:            med = (x - 50.0) / 70.0
+    else:                    med = (200.0 - x) / 80.0
+
+    if x <= 150:  high = 0.0
+    elif x < 250: high = (x - 150.0) / 100.0
+    else:         high = 1.0
+
     return {'Rendah': low, 'Sedang': med, 'Tinggi': high}
+
 
 def fuzzy_special_requests(x):
-    if x <= 0: low = 1.0
-    elif 0 < x < 2: low = (2.0 - x) / 2.0
-    else: low = 0.0
-        
+    if x <= 0:  low = 1.0
+    elif x < 2: low = (2.0 - x) / 2.0
+    else:       low = 0.0
+
     if x <= 1 or x >= 3: med = 0.0
-    elif 1 < x < 2: med = x - 1.0
-    else: med = 3.0 - x
-        
-    if x <= 2: high = 0.0
-    elif 2 < x < 3: high = x - 2.0
-    else: high = 1.0
-        
+    elif x < 2:           med = x - 1.0
+    else:                 med = 3.0 - x
+
+    if x <= 2:  high = 0.0
+    elif x < 3: high = x - 2.0
+    else:       high = 1.0
+
     return {'Rendah': low, 'Sedang': med, 'Tinggi': high}
 
+
 def fuzzy_parking_spaces(x):
-    if x <= 0:
-        low = 1.0
-        high = 0.0
-    elif 0 < x < 1:
-        low = 1.0 - x
-        high = x
-    else:
-        low = 0.0
-        high = 1.0
+    if x <= 0:   low, high = 1.0, 0.0
+    elif x < 1:  low, high = 1.0 - x, x
+    else:        low, high = 0.0, 1.0
     return {'Rendah': low, 'Tinggi': high}
+
 
 def fuzzy_previous_cancellations(x):
-    if x <= 0: low = 1.0
-    elif 0 < x < 1: low = 1.0 - x
-    else: low = 0.0
-        
-    if x <= 1: high = 0.0
-    elif 1 < x < 2: high = x - 1.0
-    else: high = 1.0
-        
+    if x <= 0:  low = 1.0
+    elif x < 1: low = 1.0 - x
+    else:       low = 0.0
+
+    if x <= 1:  high = 0.0
+    elif x < 2: high = x - 1.0
+    else:       high = 1.0
+
     return {'Rendah': low, 'Tinggi': high}
 
-# Mamdani Output MFs
+
 def mamdani_out_low(z):
-    if z <= 0.0: return 1.0
+    if z <= 0.0:        return 1.0
     elif 0.0 < z < 0.4: return (0.4 - z) / 0.4
-    else: return 0.0
+    return 0.0
 
 def mamdani_out_med(z):
     if z <= 0.2 or z >= 0.8: return 0.0
-    elif 0.2 < z < 0.5: return (z - 0.2) / 0.3
-    else: return (0.8 - z) / 0.3
+    elif z < 0.5:             return (z - 0.2) / 0.3
+    return (0.8 - z) / 0.3
 
 def mamdani_out_high(z):
-    if z <= 0.6: return 0.0
+    if z <= 0.6:        return 0.0
     elif 0.6 < z < 1.0: return (z - 0.6) / 0.4
-    else: return 1.0
+    return 1.0
+
 
 def evaluate_rules(lt, adr, sr, ps, pc):
     f_lt = fuzzy_lead_time(lt)
@@ -203,492 +363,443 @@ def evaluate_rules(lt, adr, sr, ps, pc):
     f_sr = fuzzy_special_requests(sr)
     f_ps = fuzzy_parking_spaces(ps)
     f_pc = fuzzy_previous_cancellations(pc)
-    
-    alphas = {}
-    
-    # Rules
-    alphas['R1'] = min(f_lt['Tinggi'], f_adr['Tinggi'], f_pc['Tinggi'])
-    alphas['R2'] = min(f_lt['Rendah'], f_ps['Tinggi'])
-    alphas['R3'] = min(f_pc['Tinggi'], f_sr['Rendah'])
-    alphas['R4'] = min(f_lt['Sedang'], f_sr['Tinggi'])
-    alphas['R5'] = min(f_lt['Tinggi'], f_adr['Rendah'], f_sr['Rendah'])
-    alphas['R6'] = min(f_lt['Rendah'], f_adr['Sedang'], f_pc['Rendah'])
-    alphas['R7'] = min(f_lt['Tinggi'], f_sr['Rendah'], f_ps['Rendah'])
-    alphas['R8'] = min(f_adr['Tinggi'], f_sr['Sedang'])
-    alphas['R9'] = min(f_pc['Tinggi'], f_ps['Rendah'])
-    alphas['R10'] = min(f_lt['Rendah'], f_adr['Rendah'], f_sr['Tinggi'])
-    alphas['R11'] = min(f_lt['Sedang'], f_adr['Tinggi'], f_pc['Rendah'])
-    alphas['R12'] = min(f_lt['Tinggi'], f_pc['Rendah'], f_sr['Sedang'])
-    alphas['R13'] = min(f_ps['Tinggi'], f_sr['Tinggi'])
-    alphas['R14'] = min(f_lt['Sedang'], f_adr['Sedang'], f_pc['Tinggi'])
-    alphas['R15'] = min(f_lt['Tinggi'], f_adr['Tinggi'], f_sr['Rendah'])
-    
-    consequents_mamdani = {
-        'R1': 'Tinggi', 'R2': 'Rendah', 'R3': 'Tinggi', 'R4': 'Rendah', 'R5': 'Sedang',
-        'R6': 'Rendah', 'R7': 'Tinggi', 'R8': 'Sedang', 'R9': 'Tinggi', 'R10': 'Rendah',
-        'R11': 'Sedang', 'R12': 'Sedang', 'R13': 'Rendah', 'R14': 'Tinggi', 'R15': 'Tinggi'
+
+    alphas = {
+        'R1':  min(f_lt['Tinggi'], f_adr['Tinggi'], f_pc['Tinggi']),
+        'R2':  min(f_lt['Rendah'], f_ps['Tinggi']),
+        'R3':  min(f_pc['Tinggi'], f_sr['Rendah']),
+        'R4':  min(f_lt['Sedang'], f_sr['Tinggi']),
+        'R5':  min(f_lt['Tinggi'], f_adr['Rendah'], f_sr['Rendah']),
+        'R6':  min(f_lt['Rendah'], f_adr['Sedang'], f_pc['Rendah']),
+        'R7':  min(f_lt['Tinggi'], f_sr['Rendah'], f_ps['Rendah']),
+        'R8':  min(f_adr['Tinggi'], f_sr['Sedang']),
+        'R9':  min(f_pc['Tinggi'], f_ps['Rendah']),
+        'R10': min(f_lt['Rendah'], f_adr['Rendah'], f_sr['Tinggi']),
+        'R11': min(f_lt['Sedang'], f_adr['Tinggi'], f_pc['Rendah']),
+        'R12': min(f_lt['Tinggi'], f_pc['Rendah'], f_sr['Sedang']),
+        'R13': min(f_ps['Tinggi'], f_sr['Tinggi']),
+        'R14': min(f_lt['Sedang'], f_adr['Sedang'], f_pc['Tinggi']),
+        'R15': min(f_lt['Tinggi'], f_adr['Tinggi'], f_sr['Rendah']),
     }
-    
+    consequents_mamdani = {
+        'R1': 'Tinggi', 'R2': 'Rendah', 'R3': 'Tinggi',  'R4': 'Rendah',  'R5': 'Sedang',
+        'R6': 'Rendah', 'R7': 'Tinggi', 'R8': 'Sedang',  'R9': 'Tinggi',  'R10': 'Rendah',
+        'R11': 'Sedang','R12': 'Sedang','R13': 'Rendah', 'R14': 'Tinggi', 'R15': 'Tinggi',
+    }
     consequents_sugeno = {
         'R1': 0.90, 'R2': 0.10, 'R3': 0.90, 'R4': 0.10, 'R5': 0.50,
         'R6': 0.10, 'R7': 0.90, 'R8': 0.50, 'R9': 0.90, 'R10': 0.10,
-        'R11': 0.50, 'R12': 0.50, 'R13': 0.10, 'R14': 0.90, 'R15': 0.90
+        'R11': 0.50,'R12': 0.50,'R13': 0.10,'R14': 0.90, 'R15': 0.90,
     }
-    
     return f_lt, f_adr, f_sr, f_ps, f_pc, alphas, consequents_mamdani, consequents_sugeno
+
 
 def compute_mamdani(alphas, consequents_mamdani):
     z_vals = np.arange(0.0, 1.01, 0.01)
-    numerator = 0.0
-    denominator = 0.0
-    
+    num, den = 0.0, 0.0
     for z in z_vals:
         mu_agg = 0.0
         for rule_id, alpha in alphas.items():
             if alpha > 0:
                 cons = consequents_mamdani[rule_id]
-                if cons == 'Rendah':
-                    mu_val = mamdani_out_low(z)
-                elif cons == 'Sedang':
-                    mu_val = mamdani_out_med(z)
-                else:
-                    mu_val = mamdani_out_high(z)
-                
-                clipped_val = min(alpha, mu_val)
-                if clipped_val > mu_agg:
-                    mu_agg = clipped_val
-        
-        numerator += z * mu_agg
-        denominator += mu_agg
-        
-    if denominator == 0.0: return 0.0
-    return numerator / denominator
+                mu_val = mamdani_out_low(z) if cons == 'Rendah' else (mamdani_out_med(z) if cons == 'Sedang' else mamdani_out_high(z))
+                clipped = min(alpha, mu_val)
+                if clipped > mu_agg:
+                    mu_agg = clipped
+        num += z * mu_agg
+        den += mu_agg
+    return 0.0 if den == 0.0 else num / den
+
 
 def compute_sugeno(alphas, consequents_sugeno):
-    numerator = 0.0
-    denominator = 0.0
+    num, den = 0.0, 0.0
     for rule_id, alpha in alphas.items():
-        k_val = consequents_sugeno[rule_id]
-        numerator += alpha * k_val
-        denominator += alpha
-    if denominator == 0.0: return 0.0
-    return numerator / denominator
+        num += alpha * consequents_sugeno[rule_id]
+        den += alpha
+    return 0.0 if den == 0.0 else num / den
 
-# ----------------- WEB LAYOUT -----------------
 
-# Header Card
+# ─── Helper: mini fuzzy degree card ───────────────────────────────────────────
+def mu_card_html(title, rows):
+    rows_html = "".join([
+        f'<div class="mu-row{" mu-active" if active else ""}">'
+        f'<span style="font-weight:500">{lbl}</span>'
+        f'<span class="mu-val">{val:.3f}</span>'
+        f'</div>'
+        for lbl, val, active in rows
+    ])
+    return f'<div class="mu-card"><div class="mu-title">{title}</div>{rows_html}</div>'
+
+
+# ═══════════════════════════════════════════════════════════════
+#  LAYOUT
+# ═══════════════════════════════════════════════════════════════
+
+# ── Hero ──────────────────────────────────────────────────────
 st.markdown("""
-<div class="apple-header">
-    <h1>🏨 Hotel Booking Cancellation Predictor</h1>
-    <p>Interactive Fuzzy Logic Inference System (Mamdani vs Sugeno) Built Completely From Scratch</p>
+<div class="hero-header">
+    <h1>Prediksi Pembatalan Reservasi Hotel</h1>
 </div>
 """, unsafe_allow_html=True)
-# Custom CSS for larger tabs and refined UI
-st.markdown("""
-<style>
-/* Expand tab container */
-section[data-testid="stTabs"] {margin-top: 20px;}
-/* Increase tab content height */
-div[data-testid="stTabContent"] {min-height: 500px;}
-/* Replace badge emojis with icons */
-.badge-low {color: #16a34a; font-weight: bold;}
-.badge-high {color: #dc2626; font-weight: bold;}
-</style>
-""", unsafe_allow_html=True)
 
-col_input1, col_input2 = st.columns(2)
-with col_input1:
-    lt = st.slider("📅 Lead Time (Days)", 0, 350, 100, step=1, help="Number of days between booking and arrival")
-    adr = st.slider("🏷️ Average Daily Rate (EUR)", 0.0, 400.0, 240.0, step=5.0, help="Average cost per night for the room")
-with col_input2:
-    sr = st.slider("⭐ Special Requests", 0, 5, 5, help="Number of special requests made by the guest")
-    ps = st.slider("🅿️ Required Parking Spaces", 0, 4, 2, help="Number of car parking spaces requested")
-    pc = st.slider("🔄 Previous Cancellations", 0, 10, 10, help="Number of previous bookings canceled by this customer")
+# ── Input Panel ───────────────────────────────────────────────
+st.markdown('<div class="section-label">Input Indicators</div>', unsafe_allow_html=True)
+with st.container():
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        lt  = st.slider("Lead Time (Days)", 0, 350, 100, step=1,
+                        help="Number of days between booking and arrival date")
+        adr = st.slider("Average Daily Rate (EUR)", 0.0, 400.0, 240.0, step=5.0,
+                        help="Average cost per night for the booked room")
+    with c2:
+        sr  = st.slider("Special Requests", 0, 5, 5,
+                        help="Number of special requests made by the guest")
+        ps  = st.slider("Required Parking Spaces", 0, 4, 2,
+                        help="Number of car parking spaces required")
+    with c3:
+        pc  = st.slider("Previous Cancellations", 0, 10, 10,
+                        help="Number of previous bookings cancelled by this customer")
 
-# Calculations
+# ── Compute ───────────────────────────────────────────────────
 f_lt, f_adr, f_sr, f_ps, f_pc, alphas, consequents_mamdani, consequents_sugeno = evaluate_rules(lt, adr, sr, ps, pc)
 prob_mamdani = compute_mamdani(alphas, consequents_mamdani)
-prob_sugeno = compute_sugeno(alphas, consequents_sugeno)
+prob_sugeno  = compute_sugeno(alphas, consequents_sugeno)
 
-col_metric1, col_metric2 = st.columns(2)
+# ── Result Cards ──────────────────────────────────────────────
+st.markdown('<div class="section-label" style="margin-top:4px">Prediction Results</div>', unsafe_allow_html=True)
+r1, r2 = st.columns(2)
 
-with col_metric1:
-    # Mamdani Card
-    risk_mamdani = "Low Cancellation Risk" if prob_mamdani < 0.5 else "High Cancellation Risk"
-    status_class = "status-good" if prob_mamdani < 0.5 else "status-danger"
-    badge_icon = "<span class='badge-low'>✅</span>" if prob_mamdani < 0.5 else "<span class='badge-high'>❗</span>"
-    
-    st.markdown(f"""
-    <div class="apple-card" style="display: flex; align-items: center; justify-content: space-between;">
-        <!-- Circular Progress Ring on Left -->
-        <div style="flex-shrink: 0; margin-right: 20px;">
-            <svg width="90" height="90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="42" stroke="#e2e8f0" stroke-width="8" fill="transparent"/>
-                <circle cx="50" cy="50" r="42" stroke="#007AFF" stroke-width="8" fill="transparent"
-                        stroke-dasharray="263.89" stroke-dashoffset="{263.89 * (1 - prob_mamdani)}"
-                        stroke-linecap="round"/>
-                <!-- Shield Icon in Center -->
-                <path d="M50 25 L70 33 V53 C70 65 50 73 50 73 C50 73 30 65 30 53 V33 Z" fill="none" stroke="#007AFF" stroke-width="3"/>
-                <path d="M43 49 L48 54 L57 43" fill="none" stroke="#007AFF" stroke-width="3"/>
-            </svg>
-        </div>
-        <!-- Info on Right -->
-        <div style="flex-grow: 1; text-align: left;">
-            <div class="metric-label" style="text-align: left;">MAMDANI ENGINE PROBABILITY</div>
-            <div class="metric-value" style="text-align: left; color: #1c1c1e; font-size: 2.2rem; margin: 4px 0;">{prob_mamdani*100:.2f}%</div>
-            <div class="{status_class}" style="font-size: 0.85rem; padding: 4px 12px; margin-top: 5px;">{badge_icon} {risk_mamdani}</div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-    # Horizontal progress bar
-    st.markdown(f"""
-    <div style="display: flex; align-items: center; margin-top: -10px; margin-bottom: 20px; padding: 0 10px;">
-        <span style="font-size: 0.75rem; color: #8e8e93;">0%</span>
-        <div style="background-color: #f2f2f7; border-radius: 9999px; height: 6px; flex-grow: 1; margin: 0 10px; overflow: hidden;">
-            <div style="background-color: #007AFF; width: {prob_mamdani*100}%; height: 100%; border-radius: 9999px;"></div>
-        </div>
-        <span style="font-size: 0.75rem; color: #8e8e93;">100%</span>
-    </div>
-    """, unsafe_allow_html=True)
+def result_card_html(engine_label, prob, fill_class):
+    badge_class = "badge-safe" if prob < 0.5 else "badge-danger"
+    badge_text  = "Low Cancellation Risk" if prob < 0.5 else "High Cancellation Risk"
+    circ_color  = "#3b82f6" if fill_class == "prog-fill-blue" else "#8b5cf6"
+    offset      = 263.89 * (1 - prob)
+    return (
+        f'<div class="result-card">'
+        f'<svg width="88" height="88" viewBox="0 0 100 100" style="flex-shrink:0">'
+        f'<circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.06)" stroke-width="8" fill="transparent"/>'
+        f'<circle cx="50" cy="50" r="42" stroke="{circ_color}" stroke-width="8" fill="transparent" '
+        f'stroke-dasharray="263.89" stroke-dashoffset="{offset:.2f}" '
+        f'stroke-linecap="round" transform="rotate(-90 50 50)"/>'
+        f'<text x="50" y="54" text-anchor="middle" font-size="16" font-weight="800" '
+        f'fill="{circ_color}" font-family="Inter,sans-serif">{prob*100:.0f}%</text>'
+        f'</svg>'
+        f'<div style="flex-grow:1">'
+        f'<div class="result-label">{engine_label}</div>'
+        f'<div class="result-value">{prob*100:.2f}%</div>'
+        f'<span class="badge {badge_class}">{badge_text}</span>'
+        f'<div class="prog-wrap">'
+        f'<span class="prog-label">0%</span>'
+        f'<div class="prog-track">'
+        f'<div class="{fill_class}" style="width:{prob*100:.2f}%"></div>'
+        f'</div>'
+        f'<span class="prog-label">100%</span>'
+        f'</div>'
+        f'</div>'
+        f'</div>'
+    )
 
-with col_metric2:
-    # Sugeno Card
-    risk_sugeno = "Low Cancellation Risk" if prob_sugeno < 0.5 else "High Cancellation Risk"
-    status_class = "status-good" if prob_sugeno < 0.5 else "status-danger"
-    badge_icon = "<span class='badge-low'>✅</span>" if prob_sugeno < 0.5 else "<span class='badge-high'>❗</span>"
-    
-    st.markdown(f"""
-    <div class="apple-card" style="display: flex; align-items: center; justify-content: space-between;">
-        <!-- Circular Progress Ring on Left -->
-        <div style="flex-shrink: 0; margin-right: 20px;">
-            <svg width="90" height="90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="42" stroke="#e2e8f0" stroke-width="8" fill="transparent"/>
-                <circle cx="50" cy="50" r="42" stroke="#007AFF" stroke-width="8" fill="transparent"
-                        stroke-dasharray="263.89" stroke-dashoffset="{263.89 * (1 - prob_sugeno)}"
-                        stroke-linecap="round"/>
-                <!-- Shield Icon in Center -->
-                <path d="M50 25 L70 33 V53 C70 65 50 73 50 73 C50 73 30 65 30 53 V33 Z" fill="none" stroke="#007AFF" stroke-width="3"/>
-                <path d="M43 49 L48 54 L57 43" fill="none" stroke="#007AFF" stroke-width="3"/>
-            </svg>
-        </div>
-        <!-- Info on Right -->
-        <div style="flex-grow: 1; text-align: left;">
-            <div class="metric-label" style="text-align: left;">SUGENO ENGINE PROBABILITY</div>
-            <div class="metric-value" style="text-align: left; color: #1c1c1e; font-size: 2.2rem; margin: 4px 0;">{prob_sugeno*100:.2f}%</div>
-            <div class="{status_class}" style="font-size: 0.85rem; padding: 4px 12px; margin-top: 5px;">{badge_icon} {risk_sugeno}</div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-    # Horizontal progress bar
-    st.markdown(f"""
-    <div style="display: flex; align-items: center; margin-top: -10px; margin-bottom: 20px; padding: 0 10px;">
-        <span style="font-size: 0.75rem; color: #8e8e93;">0%</span>
-        <div style="background-color: #f2f2f7; border-radius: 9999px; height: 6px; flex-grow: 1; margin: 0 10px; overflow: hidden;">
-            <div style="background-color: #007AFF; width: {prob_sugeno*100}%; height: 100%; border-radius: 9999px;"></div>
-        </div>
-        <span style="font-size: 0.75rem; color: #8e8e93;">100%</span>
-    </div>
-    """, unsafe_allow_html=True)
+with r1:
+    st.markdown(result_card_html("MAMDANI ENGINE PROBABILITY", prob_mamdani, "prog-fill-blue"),
+                unsafe_allow_html=True)
+with r2:
+    st.markdown(result_card_html("SUGENO ENGINE PROBABILITY", prob_sugeno, "prog-fill-purple"),
+                unsafe_allow_html=True)
 
-    # 3. Tabbed Details for Visualizations
-    tab_plots, tab_degrees, tab_details, tab_rules = st.tabs([
-        "📊 Membership Function Plots", 
-        "⚙️ Fuzzified Degrees (μ)", 
-        "⚙️ Fuzzy Engine Internal Calculations", 
-        "📜 Fired Rules & Strengths"
-    ])
+# ── Divider ───────────────────────────────────────────────────
+st.markdown('<div class="styled-hr"></div>', unsafe_allow_html=True)
 
-    with tab_plots:
-        col_t1, col_t2, col_t3 = st.columns(3)
-        col_b1, col_b2 = st.columns(2)
-        
-        # 1. Lead Time
-        fig_lt, ax_lt = plt.subplots(figsize=(4, 2.5))
-        fig_lt.patch.set_facecolor('#ffffff')
-        x_lt = np.linspace(0, 350, 500)
-        ax_lt.plot(x_lt, [fuzzy_lead_time(x)['Rendah'] for x in x_lt], label='Rendah', color='#007AFF', linewidth=1.5)
-        ax_lt.plot(x_lt, [fuzzy_lead_time(x)['Sedang'] for x in x_lt], label='Sedang', color='#f97316', linewidth=1.5)
-        ax_lt.plot(x_lt, [fuzzy_lead_time(x)['Tinggi'] for x in x_lt], label='Tinggi', color='#16A34A', linewidth=1.5)
-        ax_lt.axvline(lt, color='#007AFF', linestyle='--', linewidth=1.2)
-        ax_lt.set_title('Lead Time (Days)', fontsize=9, fontweight='bold')
-        ax_lt.set_ylabel('Membership (μ)', fontsize=8)
-        ax_lt.tick_params(labelsize=7)
-        ax_lt.grid(True, linestyle='--', alpha=0.3)
-        ax_lt.legend(fontsize=7)
-        with col_t1:
-            st.pyplot(fig_lt)
-            plt.close(fig_lt)
-            
-        # 2. ADR
-        fig_adr, ax_adr = plt.subplots(figsize=(4, 2.5))
-        fig_adr.patch.set_facecolor('#ffffff')
-        x_adr = np.linspace(0, 400, 500)
-        ax_adr.plot(x_adr, [fuzzy_adr(x)['Rendah'] for x in x_adr], label='Rendah', color='#007AFF', linewidth=1.5)
-        ax_adr.plot(x_adr, [fuzzy_adr(x)['Sedang'] for x in x_adr], label='Sedang', color='#f97316', linewidth=1.5)
-        ax_adr.plot(x_adr, [fuzzy_adr(x)['Tinggi'] for x in x_adr], label='Tinggi', color='#16A34A', linewidth=1.5)
-        ax_adr.axvline(adr, color='#007AFF', linestyle='--', linewidth=1.2)
-        ax_adr.set_title('Average Daily Rate (EUR)', fontsize=9, fontweight='bold')
-        ax_adr.set_ylabel('Membership (μ)', fontsize=8)
-        ax_adr.tick_params(labelsize=7)
-        ax_adr.grid(True, linestyle='--', alpha=0.3)
-        ax_adr.legend(fontsize=7)
-        with col_t2:
-            st.pyplot(fig_adr)
-            plt.close(fig_adr)
-            
-        # 3. Special Requests
-        fig_sr, ax_sr = plt.subplots(figsize=(4, 2.5))
-        fig_sr.patch.set_facecolor('#ffffff')
-        x_sr = np.linspace(0, 5, 500)
-        ax_sr.plot(x_sr, [fuzzy_special_requests(x)['Rendah'] for x in x_sr], label='Rendah', color='#007AFF', linewidth=1.5)
-        ax_sr.plot(x_sr, [fuzzy_special_requests(x)['Sedang'] for x in x_sr], label='Sedang', color='#f97316', linewidth=1.5)
-        ax_sr.plot(x_sr, [fuzzy_special_requests(x)['Tinggi'] for x in x_sr], label='Tinggi', color='#16A34A', linewidth=1.5)
-        ax_sr.axvline(sr, color='#007AFF', linestyle='--', linewidth=1.2)
-        ax_sr.set_title('Special Requests', fontsize=9, fontweight='bold')
-        ax_sr.set_ylabel('Membership (μ)', fontsize=8)
-        ax_sr.tick_params(labelsize=7)
-        ax_sr.grid(True, linestyle='--', alpha=0.3)
-        ax_sr.legend(fontsize=7)
-        with col_t3:
-            st.pyplot(fig_sr)
-            plt.close(fig_sr)
-            
-        # 4. Parking Spaces
-        fig_ps, ax_ps = plt.subplots(figsize=(4, 2.5))
-        fig_ps.patch.set_facecolor('#ffffff')
-        x_ps = np.linspace(0, 4, 500)
-        ax_ps.plot(x_ps, [fuzzy_parking_spaces(x)['Rendah'] for x in x_ps], label='Rendah', color='#007AFF', linewidth=1.5)
-        ax_ps.plot(x_ps, [fuzzy_parking_spaces(x)['Tinggi'] for x in x_ps], label='Tinggi', color='#16A34A', linewidth=1.5)
-        ax_ps.axvline(ps, color='#007AFF', linestyle='--', linewidth=1.2)
-        ax_ps.set_title('Required Parking Spaces', fontsize=9, fontweight='bold')
-        ax_ps.set_ylabel('Membership (μ)', fontsize=8)
-        ax_ps.tick_params(labelsize=7)
-        ax_ps.grid(True, linestyle='--', alpha=0.3)
-        ax_ps.legend(fontsize=7)
-        with col_b1:
-            st.pyplot(fig_ps)
-            plt.close(fig_ps)
-            
-        # 5. Previous Cancellations
-        fig_pc, ax_pc = plt.subplots(figsize=(4, 2.5))
-        fig_pc.patch.set_facecolor('#ffffff')
-        x_pc = np.linspace(0, 10, 500)
-        ax_pc.plot(x_pc, [fuzzy_previous_cancellations(x)['Rendah'] for x in x_pc], label='Rendah', color='#007AFF', linewidth=1.5)
-        ax_pc.plot(x_pc, [fuzzy_previous_cancellations(x)['Tinggi'] for x in x_pc], label='Tinggi', color='#16A34A', linewidth=1.5)
-        ax_pc.axvline(pc, color='#007AFF', linestyle='--', linewidth=1.2)
-        ax_pc.set_title('Previous Cancellations', fontsize=9, fontweight='bold')
-        ax_pc.set_ylabel('Membership (μ)', fontsize=8)
-        ax_pc.tick_params(labelsize=7)
-        ax_pc.grid(True, linestyle='--', alpha=0.3)
-        ax_pc.legend(fontsize=7)
-        with col_b2:
-            st.pyplot(fig_pc)
-            plt.close(fig_pc)
+# ── Analysis Tabs ─────────────────────────────────────────────
+st.markdown('<div class="section-label">Analysis &amp; Defuzzification</div>', unsafe_allow_html=True)
 
-    with tab_degrees:
-        st.markdown("#### Membership Degree (μ) for Each Input Feature")
-        data_deg = {
-            "Variable / Feature": ["Lead Time", "Lead Time", "Lead Time", "ADR", "ADR", "ADR", 
-                         "Special Requests", "Special Requests", "Special Requests",
-                         "Parking Spaces", "Parking Spaces", "Previous Cancels", "Previous Cancels"],
-            "Linguistic Set": ["Rendah (Low)", "Sedang (Med)", "Tinggi (High)", "Rendah (Low)", "Sedang (Med)", "Tinggi (High)",
-                               "Rendah (Low)", "Sedang (Med)", "Tinggi (High)", "Rendah (Low)", "Tinggi (High)", "Rendah (Low)", "Tinggi (High)"],
-            "Degree of Membership (μ)": [
-                f_lt['Rendah'], f_lt['Sedang'], f_lt['Tinggi'],
-                f_adr['Rendah'], f_adr['Sedang'], f_adr['Tinggi'],
-                f_sr['Rendah'], f_sr['Sedang'], f_sr['Tinggi'],
-                f_ps['Rendah'], f_ps['Tinggi'],
-                f_pc['Rendah'], f_pc['Tinggi']
-            ]
-        }
-        df_deg = pd.DataFrame(data_deg)
-        st.dataframe(df_deg.style.format({"Degree of Membership (μ)": "{:.4f}"}), use_container_width=True)
+tab_plots, tab_degrees, tab_details, tab_rules = st.tabs([
+    "Membership Function Plots",
+    "Fuzzified Degrees (μ)",
+    "Fuzzy Engine Calculations",
+    "Fired Rules & Strengths",
+])
 
-    with tab_details:
+# ── Tab 1: Plots ──────────────────────────────────────────────
+with tab_plots:
+    st.markdown('<div class="section-label">Derajat Keanggotaan untuk Setiap Input</div>', unsafe_allow_html=True)
+
+    PLOT_BG   = "#0f172a"
+    GRID_CLR  = "#1e293b"
+    CLR_LOW   = "#10b981"   # green  – Rendah
+    CLR_MED   = "#f59e0b"   # amber  – Sedang
+    CLR_HIGH  = "#ef4444"   # red    – Tinggi
+    CLR_VLINE = "#a78bfa"
+
+    def style_ax(ax, title):
+        ax.set_facecolor(PLOT_BG)
+        ax.set_title(title, fontsize=9, fontweight='bold', color='#f8fafc', pad=8)
+        ax.set_ylabel('Derajat Keanggotaan', fontsize=7.5, color='#94a3b8')
+        ax.tick_params(labelsize=7, colors='#94a3b8')
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+        ax.spines['left'].set_color('#1e293b')
+        ax.spines['bottom'].set_color('#1e293b')
+        ax.grid(True, linestyle='--', alpha=0.5, color=GRID_CLR)
+        ax.set_ylim(-0.05, 1.12)
+        legend = ax.legend(fontsize=7, framealpha=0.9, facecolor='#0b0f19', edgecolor='#1e293b', loc='upper right')
+        if legend:
+            for text in legend.get_texts():
+                text.set_color('#f8fafc')
+
+    col_t1, col_t2, col_t3 = st.columns(3)
+    col_b1, col_b2 = st.columns(2)
+
+    # Lead Time
+    fig_lt, ax_lt = plt.subplots(figsize=(4.2, 2.6))
+    fig_lt.patch.set_facecolor(PLOT_BG)
+    x_lt = np.linspace(0, 350, 500)
+    ax_lt.plot(x_lt, [fuzzy_lead_time(v)['Rendah'] for v in x_lt], color=CLR_LOW,  lw=1.8, label='Rendah')
+    ax_lt.plot(x_lt, [fuzzy_lead_time(v)['Sedang'] for v in x_lt], color=CLR_MED,  lw=1.8, label='Sedang')
+    ax_lt.plot(x_lt, [fuzzy_lead_time(v)['Tinggi'] for v in x_lt], color=CLR_HIGH, lw=1.8, label='Tinggi')
+    ax_lt.axvline(lt, color=CLR_VLINE, linestyle='--', lw=1.4, alpha=0.9)
+    ax_lt.scatter([lt], [fuzzy_lead_time(lt)['Rendah']], color=CLR_VLINE, s=28, zorder=5)
+    style_ax(ax_lt, 'Lead Time (Days)')
+    with col_t1: st.pyplot(fig_lt); plt.close(fig_lt)
+
+    # ADR
+    fig_adr, ax_adr = plt.subplots(figsize=(4.2, 2.6))
+    fig_adr.patch.set_facecolor(PLOT_BG)
+    x_adr = np.linspace(0, 400, 500)
+    ax_adr.plot(x_adr, [fuzzy_adr(v)['Rendah'] for v in x_adr], color=CLR_LOW,  lw=1.8, label='Rendah')
+    ax_adr.plot(x_adr, [fuzzy_adr(v)['Sedang'] for v in x_adr], color=CLR_MED,  lw=1.8, label='Sedang')
+    ax_adr.plot(x_adr, [fuzzy_adr(v)['Tinggi'] for v in x_adr], color=CLR_HIGH, lw=1.8, label='Tinggi')
+    ax_adr.axvline(adr, color=CLR_VLINE, linestyle='--', lw=1.4, alpha=0.9)
+    ax_adr.scatter([adr], [fuzzy_adr(adr)['Sedang']], color=CLR_VLINE, s=28, zorder=5)
+    style_ax(ax_adr, 'Average Daily Rate (EUR)')
+    with col_t2: st.pyplot(fig_adr); plt.close(fig_adr)
+
+    # Special Requests
+    fig_sr, ax_sr = plt.subplots(figsize=(4.2, 2.6))
+    fig_sr.patch.set_facecolor(PLOT_BG)
+    x_sr = np.linspace(0, 5, 500)
+    ax_sr.plot(x_sr, [fuzzy_special_requests(v)['Rendah'] for v in x_sr], color=CLR_LOW,  lw=1.8, label='Rendah')
+    ax_sr.plot(x_sr, [fuzzy_special_requests(v)['Sedang'] for v in x_sr], color=CLR_MED,  lw=1.8, label='Sedang')
+    ax_sr.plot(x_sr, [fuzzy_special_requests(v)['Tinggi'] for v in x_sr], color=CLR_HIGH, lw=1.8, label='Tinggi')
+    ax_sr.axvline(sr, color=CLR_VLINE, linestyle='--', lw=1.4, alpha=0.9)
+    ax_sr.scatter([sr], [fuzzy_special_requests(sr)['Tinggi']], color=CLR_VLINE, s=28, zorder=5)
+    style_ax(ax_sr, 'Special Requests')
+    with col_t3: st.pyplot(fig_sr); plt.close(fig_sr)
+
+    # Parking Spaces
+    fig_ps, ax_ps = plt.subplots(figsize=(4.2, 2.6))
+    fig_ps.patch.set_facecolor(PLOT_BG)
+    x_ps = np.linspace(0, 4, 500)
+    ax_ps.plot(x_ps, [fuzzy_parking_spaces(v)['Rendah'] for v in x_ps], color=CLR_LOW,  lw=1.8, label='Rendah')
+    ax_ps.plot(x_ps, [fuzzy_parking_spaces(v)['Tinggi'] for v in x_ps], color=CLR_HIGH, lw=1.8, label='Tinggi')
+    ax_ps.axvline(ps, color=CLR_VLINE, linestyle='--', lw=1.4, alpha=0.9)
+    style_ax(ax_ps, 'Required Parking Spaces')
+    with col_b1: st.pyplot(fig_ps); plt.close(fig_ps)
+
+    # Previous Cancellations
+    fig_pc, ax_pc = plt.subplots(figsize=(4.2, 2.6))
+    fig_pc.patch.set_facecolor(PLOT_BG)
+    x_pc = np.linspace(0, 10, 500)
+    ax_pc.plot(x_pc, [fuzzy_previous_cancellations(v)['Rendah'] for v in x_pc], color=CLR_LOW,  lw=1.8, label='Rendah')
+    ax_pc.plot(x_pc, [fuzzy_previous_cancellations(v)['Tinggi'] for v in x_pc], color=CLR_HIGH, lw=1.8, label='Tinggi')
+    ax_pc.axvline(pc, color=CLR_VLINE, linestyle='--', lw=1.4, alpha=0.9)
+    style_ax(ax_pc, 'Previous Cancellations')
+    with col_b2: st.pyplot(fig_pc); plt.close(fig_pc)
+
+
+# ── Tab 2: Degrees ────────────────────────────────────────────
+with tab_degrees:
+    st.markdown('<div class="section-label">Membership Degree (μ) for Each Input Variable</div>',
+                unsafe_allow_html=True)
+    mc1, mc2, mc3, mc4, mc5 = st.columns(5)
+    with mc1:
+        st.markdown(mu_card_html(f"Lead Time ({lt})", [
+            ("Rendah", f_lt['Rendah'], f_lt['Rendah'] > 0),
+            ("Sedang", f_lt['Sedang'], f_lt['Sedang'] > 0),
+            ("Tinggi", f_lt['Tinggi'], f_lt['Tinggi'] > 0),
+        ]), unsafe_allow_html=True)
+    with mc2:
+        st.markdown(mu_card_html(f"ADR ({adr:.0f})", [
+            ("Rendah", f_adr['Rendah'], f_adr['Rendah'] > 0),
+            ("Sedang", f_adr['Sedang'], f_adr['Sedang'] > 0),
+            ("Tinggi", f_adr['Tinggi'], f_adr['Tinggi'] > 0),
+        ]), unsafe_allow_html=True)
+    with mc3:
+        st.markdown(mu_card_html(f"Special Req. ({sr})", [
+            ("Rendah", f_sr['Rendah'], f_sr['Rendah'] > 0),
+            ("Sedang", f_sr['Sedang'], f_sr['Sedang'] > 0),
+            ("Tinggi", f_sr['Tinggi'], f_sr['Tinggi'] > 0),
+        ]), unsafe_allow_html=True)
+    with mc4:
+        st.markdown(mu_card_html(f"Parking ({ps})", [
+            ("Rendah", f_ps['Rendah'], f_ps['Rendah'] > 0),
+            ("Tinggi", f_ps['Tinggi'], f_ps['Tinggi'] > 0),
+        ]), unsafe_allow_html=True)
+    with mc5:
+        st.markdown(mu_card_html(f"Prev. Cancel ({pc})", [
+            ("Rendah", f_pc['Rendah'], f_pc['Rendah'] > 0),
+            ("Tinggi", f_pc['Tinggi'], f_pc['Tinggi'] > 0),
+        ]), unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    data_deg = {
+        "Variable": ["Lead Time"]*3 + ["ADR"]*3 + ["Special Requests"]*3 + ["Parking"]*2 + ["Prev. Cancels"]*2,
+        "Linguistic Set": [
+            "Rendah","Sedang","Tinggi",
+            "Rendah","Sedang","Tinggi",
+            "Rendah","Sedang","Tinggi",
+            "Rendah","Tinggi",
+            "Rendah","Tinggi",
+        ],
+        "μ (Degree)": [
+            f_lt['Rendah'], f_lt['Sedang'], f_lt['Tinggi'],
+            f_adr['Rendah'], f_adr['Sedang'], f_adr['Tinggi'],
+            f_sr['Rendah'], f_sr['Sedang'], f_sr['Tinggi'],
+            f_ps['Rendah'], f_ps['Tinggi'],
+            f_pc['Rendah'], f_pc['Tinggi'],
+        ]
+    }
+    df_deg = pd.DataFrame(data_deg)
+    st.dataframe(df_deg.style.format({"μ (Degree)": "{:.4f}"}), use_container_width=True, hide_index=True)
+
+
+# ── Tab 3: Calculations ───────────────────────────────────────
+with tab_details:
+    st.markdown("""
+    ### Fuzzy Logic — Step-by-Step Calculations
+
+    **1 · Fuzzification**
+    Each crisp numeric input is converted into membership values $\\mu \\in [0, 1]$ using
+    piecewise-linear membership functions (triangular / trapezoidal).
+
+    **2 · Rule Evaluation (15 rules)**
+    - **AND operator**: $\\min(\\mu_{A}, \\mu_{B}, \\dots)$ → firing strength $\\alpha_i$
+    - **Mamdani implication**: clips the consequent MF at $\\alpha_i$ (max–min composition)
+    - **Sugeno implication**: weights the constant consequent $k_i$ by $\\alpha_i$
+
+    **3 · Defuzzification**
+    | Method | Formula |
+    |--------|---------|
+    | Mamdani (Centroid) | $z^* = \\dfrac{\\sum z \\cdot \\mu_{agg}(z)}{\\sum \\mu_{agg}(z)}$, $\\Delta z = 0.01$ |
+    | Sugeno (Weighted Avg) | $z^* = \\dfrac{\\sum \\alpha_i \\cdot k_i}{\\sum \\alpha_i}$ |
+
+    > **Threshold**: $z^* \\geq 0.5$ → High Cancellation Risk; $z^* < 0.5$ → Low Risk.
+    """)
+
+
+# ── Tab 4: Fired Rules ────────────────────────────────────────
+with tab_rules:
+    st.markdown('<div class="section-label">Fired Rules & Consequent Mapping (sorted by strength)</div>',
+                unsafe_allow_html=True)
+    all_rules = sorted(
+        [{"Rule": r_id,
+          "Firing Strength (α)": strg,
+          "Mamdani Output": consequents_mamdani[r_id],
+          "Sugeno Constant (k)": consequents_sugeno[r_id]}
+         for r_id, strg in alphas.items()],
+        key=lambda x: x["Firing Strength (α)"], reverse=True
+    )
+    df_rules = pd.DataFrame(all_rules)
+    st.dataframe(
+        df_rules.style.format({"Firing Strength (α)": "{:.4f}", "Sugeno Constant (k)": "{:.2f}"}),
+        use_container_width=True, hide_index=True
+    )
+
+    with st.expander("Daftar Lengkap Deskripsi 15 Aturan Fuzzy (Linguistic Rules)", expanded=False):
         st.markdown("""
-        ### Fuzzy Logic Calculations Step-by-Step
-        1. **Fuzzification**: Converts crisp numeric inputs to membership values in $[0,1]$ using the piecewise membership functions.
-        2. **Inference (Evaluation of 15 Rules)**:
-           - Conjunction AND operator: $\min(\mu_{input1}, \mu_{input2}, \dots)$
-           - Mamdani Implication: Clips the output membership function using the firing strength.
-           - Sugeno Implication: Firing strength is used to weight the constant consequent ($k_i$).
-        3. **Defuzzification**:
-           - **Mamdani (Centroid)**: Evaluated using discrete integration ($z \in [0,1]$, $\Delta z = 0.01$).
-           - **Sugeno (Weighted Average)**: Calculated as $\sum (\alpha_i \times k_i) / \sum \alpha_i$.
+        * **R1**: IF Lead Time **Tinggi** AND ADR **Tinggi** AND Previous Cancellations **Tinggi** &rarr; Risiko **Tinggi**
+        * **R2**: IF Lead Time **Rendah** AND Required Parking **Tinggi** &rarr; Risiko **Rendah**
+        * **R3**: IF Previous Cancellations **Tinggi** AND Special Requests **Rendah** &rarr; Risiko **Tinggi**
+        * **R4**: IF Lead Time **Sedang** AND Special Requests **Tinggi** &rarr; Risiko **Rendah**
+        * **R5**: IF Lead Time **Tinggi** AND ADR **Rendah** AND Special Requests **Rendah** &rarr; Risiko **Sedang**
+        * **R6**: IF Lead Time **Rendah** AND ADR **Sedang** AND Previous Cancellations **Rendah** &rarr; Risiko **Rendah**
+        * **R7**: IF Lead Time **Tinggi** AND Special Requests **Rendah** AND Required Parking **Rendah** &rarr; Risiko **Tinggi**
+        * **R8**: IF ADR **Tinggi** AND Special Requests **Sedang** &rarr; Risiko **Sedang**
+        * **R9**: IF Previous Cancellations **Tinggi** AND Required Parking **Rendah** &rarr; Risiko **Tinggi**
+        * **R10**: IF Lead Time **Rendah** AND ADR **Rendah** AND Special Requests **Tinggi** &rarr; Risiko **Rendah**
+        * **R11**: IF Lead Time **Sedang** AND ADR **Tinggi** AND Previous Cancellations **Rendah** &rarr; Risiko **Sedang**
+        * **R12**: IF Lead Time **Tinggi** AND Previous Cancellations **Rendah** AND Special Requests **Sedang** &rarr; Risiko **Sedang**
+        * **R13**: IF Required Parking **Tinggi** AND Special Requests **Tinggi** &rarr; Risiko **Rendah**
+        * **R14**: IF Lead Time **Sedang** AND ADR **Sedang** AND Previous Cancellations **Tinggi** &rarr; Risiko **Tinggi**
+        * **R15**: IF Lead Time **Tinggi** AND ADR **Tinggi** AND Special Requests **Rendah** &rarr; Risiko **Tinggi**
         """)
 
-    with tab_rules:
-        st.markdown("#### Fired Rules and Consequent Mapping")
-        active_rules_all = [{"id": r_id, "strength": strg, "mamdani": consequents_mamdani[r_id], "sugeno": consequents_sugeno[r_id]} 
-                             for r_id, strg in alphas.items()]
-        df_rules_all = pd.DataFrame(active_rules_all)
-        st.dataframe(df_rules_all.style.format({"strength": "{:.4f}"}), use_container_width=True)
 
-# 4. Bottom Grid (Degrees & Active Rules Table)
-st.write("")
-st.write("---")
-col_bottom1, col_bottom2 = st.columns([1.1, 1.4])
+# ─── Bottom Summary: Fuzzy Degrees + Top Rules ────────────────────────────────
+st.markdown('<div class="styled-hr"></div>', unsafe_allow_html=True)
+bot1, bot2 = st.columns([1, 1.5])
 
-with col_bottom1:
-    st.markdown("<div class='section-title'>⚙️ Fuzzified Degrees (μ)</div>", unsafe_allow_html=True)
-    
-    # 5 columns for features
-    f_cols = st.columns(5)
-    
-    # Feature 1: Lead Time
-    with f_cols[0]:
-        st.markdown(f"""
-        <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 10px; text-align: center;">
-            <div style="background-color: #f1f5f9; border-radius: 8px; padding: 4px; font-weight: 700; font-size: 0.75rem; color: #1e3a8a; margin-bottom: 8px;">
-                Lead Time ({lt})
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_lt['Rendah'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500;">Rendah</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_lt['Rendah']:.3f}</span>
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_lt['Sedang'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500;">Sedang</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_lt['Sedang']:.3f}</span>
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_lt['Tinggi'] > 0 else 'transparent' }; border-radius: 4px;">
-                <span style="font-weight: 500;">Tinggi</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_lt['Tinggi']:.3f}</span>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-    # Feature 2: ADR
-    with f_cols[1]:
-        st.markdown(f"""
-        <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 10px; text-align: center;">
-            <div style="background-color: #f1f5f9; border-radius: 8px; padding: 4px; font-weight: 700; font-size: 0.75rem; color: #1e3a8a; margin-bottom: 8px;">
-                ADR ({adr:.1f})
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_adr['Rendah'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500;">Rendah</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_adr['Rendah']:.3f}</span>
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_adr['Sedang'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500;">Sedang</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_adr['Sedang']:.3f}</span>
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_adr['Tinggi'] > 0 else 'transparent' }; border-radius: 4px;">
-                <span style="font-weight: 500;">Tinggi</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_adr['Tinggi']:.3f}</span>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-    # Feature 3: Special Requests
-    with f_cols[2]:
-        st.markdown(f"""
-        <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 10px; text-align: center;">
-            <div style="background-color: #f1f5f9; border-radius: 8px; padding: 4px; font-weight: 700; font-size: 0.75rem; color: #1e3a8a; margin-bottom: 8px;">
-                Special Req. ({sr})
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_sr['Rendah'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500;">Rendah</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_sr['Rendah']:.3f}</span>
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_sr['Sedang'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500;">Sedang</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_sr['Sedang']:.3f}</span>
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_sr['Tinggi'] > 0 else 'transparent' }; border-radius: 4px;">
-                <span style="font-weight: 500;">Tinggi</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_sr['Tinggi']:.3f}</span>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-    # Feature 4: Parking Spaces
-    with f_cols[3]:
-        st.markdown(f"""
-        <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 10px; text-align: center;">
-            <div style="background-color: #f1f5f9; border-radius: 8px; padding: 4px; font-weight: 700; font-size: 0.75rem; color: #1e3a8a; margin-bottom: 8px;">
-                Parking ({ps})
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_ps['Rendah'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500;">Rendah</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_ps['Rendah']:.3f}</span>
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#dcfce7' if f_ps['Tinggi'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500; color: { '#16a34a' if f_ps['Tinggi'] > 0 else 'inherit' };">Tinggi</span>
-                <span style="font-weight: 700; color: #16a34a;">{f_ps['Tinggi']:.3f}</span>
-            </div>
-            <div style="height: 20px;"></div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-    # Feature 5: Previous Cancellations
-    with f_cols[4]:
-        st.markdown(f"""
-        <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 10px; text-align: center;">
-            <div style="background-color: #f1f5f9; border-radius: 8px; padding: 4px; font-weight: 700; font-size: 0.75rem; color: #1e3a8a; margin-bottom: 8px;">
-                Prev. Cancel ({pc})
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#e0f2fe' if f_pc['Rendah'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500;">Rendah</span>
-                <span style="font-weight: 700; color: #007AFF;">{f_pc['Rendah']:.3f}</span>
-            </div>
-            <div style="font-size: 0.72rem; display: flex; justify-content: space-between; padding: 2px 4px; background-color: { '#dcfce7' if f_pc['Tinggi'] > 0 else 'transparent' }; border-radius: 4px; margin-bottom: 2px;">
-                <span style="font-weight: 500; color: { '#16a34a' if f_pc['Tinggi'] > 0 else 'inherit' };">Tinggi</span>
-                <span style="font-weight: 700; color: #16a34a;">{f_pc['Tinggi']:.3f}</span>
-            </div>
-            <div style="height: 20px;"></div>
-        </div>
-        """, unsafe_allow_html=True)
+with bot1:
+    st.markdown('<div class="section-label">Fuzzified Degrees Summary</div>', unsafe_allow_html=True)
+    summary_data = {
+        "Feature": [
+            f"Lead Time ({lt})", "", "",
+            f"ADR ({adr:.0f})", "", "",
+            f"Special Req. ({sr})", "", "",
+            f"Parking ({ps})", "",
+            f"Prev. Cancel ({pc})", "",
+        ],
+        "Set": [
+            "Rendah","Sedang","Tinggi",
+            "Rendah","Sedang","Tinggi",
+            "Rendah","Sedang","Tinggi",
+            "Rendah","Tinggi",
+            "Rendah","Tinggi",
+        ],
+        "μ": [
+            f_lt['Rendah'], f_lt['Sedang'], f_lt['Tinggi'],
+            f_adr['Rendah'], f_adr['Sedang'], f_adr['Tinggi'],
+            f_sr['Rendah'], f_sr['Sedang'], f_sr['Tinggi'],
+            f_ps['Rendah'], f_ps['Tinggi'],
+            f_pc['Rendah'], f_pc['Tinggi'],
+        ]
+    }
+    df_summary = pd.DataFrame(summary_data)
+    st.dataframe(df_summary.style.format({"μ": "{:.4f}"}), use_container_width=True, hide_index=True)
 
-with col_bottom2:
-    st.markdown("<div class='section-title'>📜 Fired Rules & Strengths (Top 5)</div>", unsafe_allow_html=True)
-    
-    # Sort active rules by strength descending
-    active_rules_sorted = sorted(
-        [{"id": r_id, "strength": strg, "mamdani": consequents_mamdani[r_id], "sugeno": consequents_sugeno[r_id]} 
+with bot2:
+    st.markdown('<div class="section-label">Top 5 Fired Rules</div>', unsafe_allow_html=True)
+    active_top5 = sorted(
+        [{"id": r_id, "strength": strg, "mamdani": consequents_mamdani[r_id], "sugeno": consequents_sugeno[r_id]}
          for r_id, strg in alphas.items() if strg > 0],
-        key=lambda x: x["strength"],
-        reverse=True
-    )
-    
-    if active_rules_sorted:
-        rules_html = """
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.8rem; background-color: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-            <thead>
-                <tr style="background-color: #f8fafc; border-bottom: 1px solid #e2e8f0; text-align: left;">
-                    <th style="padding: 6px 10px; font-weight: 600; color: #64748b; font-size: 0.75rem;">Rule ID</th>
-                    <th style="padding: 6px 10px; font-weight: 600; color: #64748b; font-size: 0.75rem;">Mamdani Consequent</th>
-                    <th style="padding: 6px 10px; font-weight: 600; color: #64748b; font-size: 0.75rem;">Sugeno Consequent</th>
-                    <th style="padding: 6px 10px; font-weight: 600; color: #64748b; font-size: 0.75rem;" colspan="2">Firing Strength (α)</th>
-                </tr>
-            </thead>
-            <tbody>
-        """
-        for r in active_rules_sorted[:5]:
-            dot_color = "#16a34a" if r["mamdani"] == "Rendah" else ("#f59e0b" if r["mamdani"] == "Sedang" else "#dc2626")
-            rules_html += f"""
-                <tr style="border-bottom: 1px solid #e2e8f0;">
-                    <td style="padding: 6px 10px; font-weight: 700; color: #1e293b;">{r["id"]}</td>
-                    <td style="padding: 6px 10px;">
-                        <span style="color: {dot_color}; font-size: 1rem; vertical-align: middle;">{dot_color == '#16a34a' and '✅' or (dot_color == '#f59e0b' and '⚠️' or '❗')}</span> 
-                        <span style="vertical-align: middle; color: #475569;">{r["mamdani"]}</span>
-                    </td>
-                    <td style="padding: 6px 10px; color: #475569;">Constant ({r["sugeno"]:.2f})</td>
-                    <td style="padding: 6px 10px; width: 80px;">
-                        <div style="background-color: #f1f5f9; border-radius: 9999px; height: 5px; overflow: hidden; width: 80px;">
-                            <div style="background-color: #007AFF; width: {r["strength"]*100}%; height: 100%; border-radius: 9999px;"></div>
-                        </div>
-                    </td>
-                    <td style="padding: 6px 10px; text-align: right; font-weight: 700; color: #1e293b;">{r["strength"]:.4f}</td>
-                </tr>
-            """
-        rules_html += "</tbody></table>"
-        st.markdown(rules_html, unsafe_allow_html=True)
+        key=lambda x: x["strength"], reverse=True
+    )[:5]
+
+    if active_top5:
+        COLOR_MAP = {'Rendah': '#10b981', 'Sedang': '#f59e0b', 'Tinggi': '#ef4444'}
+        ICON_MAP  = {'Rendah': 'Safe', 'Sedang': 'Warning', 'Tinggi': 'Alert'}
+        rows_html = ""
+        for r in active_top5:
+            dot = COLOR_MAP.get(r['mamdani'], '#6b7280')
+            text_desc = ICON_MAP.get(r['mamdani'], 'None')
+            bar_w = r['strength'] * 100
+            rows_html += (
+                f'<tr>'
+                f'<td style="font-weight:700;color:#f8fafc">{r["id"]}</td>'
+                f'<td><span style="color:{dot}; font-weight: bold;">{text_desc}</span></td>'
+                f'<td style="color:#cbd5e1">Constant ({r["sugeno"]:.2f})</td>'
+                f'<td>'
+                f'<div style="background:rgba(255,255,255,0.06);border-radius:999px;height:5px;width:90px;overflow:hidden">'
+                f'<div style="background:linear-gradient(90deg, #3b82f6, #60a5fa);width:{bar_w:.1f}%;height:100%;border-radius:999px"></div>'
+                f'</div>'
+                f'</td>'
+                f'<td style="font-weight:700;color:#f8fafc;text-align:right">{r["strength"]:.4f}</td>'
+                f'</tr>'
+            )
+        st.markdown(
+            f'<table class="rules-table">'
+            f'<thead><tr><th>Rule</th><th>Mamdani</th><th>Sugeno</th><th>Strength</th><th style="text-align:right">α</th></tr></thead>'
+            f'<tbody>{rows_html}</tbody>'
+            f'</table>',
+            unsafe_allow_html=True
+        )
     else:
         st.info("No active rules for the current input values.")
 
+
+# ─── Footer ───────────────────────────────────────────────────────────────────
 st.markdown("""
-<div style="text-align: center; margin-top: 30px; font-size: 0.75rem; color: #8e8e93;">
-    ⓘ System built with Streamlit • Fuzzy Logic (Mamdani & Sugeno) from Scratch
+<div class="footer">
+    Built with Streamlit &nbsp;·&nbsp; Fuzzy Logic (Mamdani &amp; Sugeno) from Scratch
+    &nbsp;·&nbsp; Hotel Booking Cancellation Predictor
 </div>
 """, unsafe_allow_html=True)
-
