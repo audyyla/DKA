@@ -380,16 +380,30 @@ def evaluate_rules(lt, adr, sr, ps, pc):
         'R13': min(f_ps['Tinggi'], f_sr['Tinggi']),
         'R14': min(f_lt['Sedang'], f_adr['Sedang'], f_pc['Tinggi']),
         'R15': min(f_lt['Tinggi'], f_adr['Tinggi'], f_sr['Rendah']),
+        'R16': min(f_lt['Rendah'], f_pc['Rendah']),
+        'R17': min(f_lt['Tinggi'], f_pc['Tinggi']),
+        'R18': min(f_adr['Rendah'], f_ps['Tinggi']),
+        'R19': min(f_lt['Sedang'], f_pc['Tinggi']),
+        'R20': min(f_lt['Sedang'], f_adr['Rendah'], f_sr['Rendah']),
+        'R21': min(f_lt['Tinggi'], f_ps['Tinggi']),
+        'R22': min(f_adr['Tinggi'], f_pc['Tinggi']),
+        'R23': min(f_lt['Rendah'], f_sr['Rendah']),
+        'R24': min(f_adr['Sedang'], f_sr['Rendah']),
+        'R25': min(f_pc['Rendah'], f_ps['Rendah'], f_sr['Tinggi']),
     }
     consequents_mamdani = {
         'R1': 'Tinggi', 'R2': 'Rendah', 'R3': 'Tinggi',  'R4': 'Rendah',  'R5': 'Sedang',
         'R6': 'Rendah', 'R7': 'Tinggi', 'R8': 'Sedang',  'R9': 'Tinggi',  'R10': 'Rendah',
         'R11': 'Sedang','R12': 'Sedang','R13': 'Rendah', 'R14': 'Tinggi', 'R15': 'Tinggi',
+        'R16': 'Rendah', 'R17': 'Tinggi', 'R18': 'Rendah', 'R19': 'Tinggi', 'R20': 'Sedang',
+        'R21': 'Rendah', 'R22': 'Tinggi', 'R23': 'Rendah', 'R24': 'Sedang', 'R25': 'Rendah',
     }
     consequents_sugeno = {
         'R1': 0.90, 'R2': 0.10, 'R3': 0.90, 'R4': 0.10, 'R5': 0.50,
         'R6': 0.10, 'R7': 0.90, 'R8': 0.50, 'R9': 0.90, 'R10': 0.10,
         'R11': 0.50,'R12': 0.50,'R13': 0.10,'R14': 0.90, 'R15': 0.90,
+        'R16': 0.10, 'R17': 0.90, 'R18': 0.10, 'R19': 0.90, 'R20': 0.50,
+        'R21': 0.10, 'R22': 0.90, 'R23': 0.10, 'R24': 0.50, 'R25': 0.10,
     }
     return f_lt, f_adr, f_sr, f_ps, f_pc, alphas, consequents_mamdani, consequents_sugeno
 
@@ -671,7 +685,7 @@ with tab_details:
     Each crisp numeric input is converted into membership values $\\mu \\in [0, 1]$ using
     piecewise-linear membership functions (triangular / trapezoidal).
 
-    **2 · Rule Evaluation (15 rules)**
+    **2 · Rule Evaluation (25 rules)**
     - **AND operator**: $\\min(\\mu_{A}, \\mu_{B}, \\dots)$ → firing strength $\\alpha_i$
     - **Mamdani implication**: clips the consequent MF at $\\alpha_i$ (max–min composition)
     - **Sugeno implication**: weights the constant consequent $k_i$ by $\\alpha_i$
@@ -704,7 +718,7 @@ with tab_rules:
         use_container_width=True, hide_index=True
     )
 
-    with st.expander("Daftar Lengkap Deskripsi 15 Aturan Fuzzy (Linguistic Rules)", expanded=False):
+    with st.expander("Daftar Lengkap Deskripsi 25 Aturan Fuzzy (Linguistic Rules)", expanded=False):
         st.markdown("""
         * **R1**: IF Lead Time **Tinggi** AND ADR **Tinggi** AND Previous Cancellations **Tinggi** &rarr; Risiko **Tinggi**
         * **R2**: IF Lead Time **Rendah** AND Required Parking **Tinggi** &rarr; Risiko **Rendah**
@@ -721,6 +735,16 @@ with tab_rules:
         * **R13**: IF Required Parking **Tinggi** AND Special Requests **Tinggi** &rarr; Risiko **Rendah**
         * **R14**: IF Lead Time **Sedang** AND ADR **Sedang** AND Previous Cancellations **Tinggi** &rarr; Risiko **Tinggi**
         * **R15**: IF Lead Time **Tinggi** AND ADR **Tinggi** AND Special Requests **Rendah** &rarr; Risiko **Tinggi**
+        * **R16**: IF Lead Time **Rendah** AND Previous Cancellations **Rendah** &rarr; Risiko **Rendah**
+        * **R17**: IF Lead Time **Tinggi** AND Previous Cancellations **Tinggi** &rarr; Risiko **Tinggi**
+        * **R18**: IF ADR **Rendah** AND Required Parking **Tinggi** &rarr; Risiko **Rendah**
+        * **R19**: IF Lead Time **Sedang** AND Previous Cancellations **Tinggi** &rarr; Risiko **Tinggi**
+        * **R20**: IF Lead Time **Sedang** AND ADR **Rendah** AND Special Requests **Rendah** &rarr; Risiko **Sedang**
+        * **R21**: IF Lead Time **Tinggi** AND Required Parking **Tinggi** &rarr; Risiko **Rendah**
+        * **R22**: IF ADR **Tinggi** AND Previous Cancellations **Tinggi** &rarr; Risiko **Tinggi**
+        * **R23**: IF Lead Time **Rendah** AND Special Requests **Rendah** &rarr; Risiko **Rendah**
+        * **R24**: IF ADR **Sedang** AND Special Requests **Rendah** &rarr; Risiko **Sedang**
+        * **R25**: IF Previous Cancellations **Rendah** AND Required Parking **Rendah** AND Special Requests **Tinggi** &rarr; Risiko **Rendah**
         """)
 
 
